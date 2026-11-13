@@ -7,8 +7,8 @@
 #define ECLAIR_H
 
 #define ECLAIR_VERSION_MAJOR 0
-#define ECLAIR_VERSION_MINOR 1
-#define ECLAIR_VERSION_PATCH 0
+#define ECLAIR_VERSION_MINOR 3
+#define ECLAIR_VERSION_PATCH 1
 
 #include <stdbool.h>
 
@@ -16,19 +16,11 @@
 extern "C" {
 #endif
 
-// symbol visibility (used for shared builds)
+// export public functions
 #if defined(_WIN32)
-	#if defined(ECLAIR_BUILD_SHARED)
-		#define ECLAIR_API __declspec(dllexport)
-	#elif defined(ECLAIR_SHARED)
-		#define ECLAIR_API __declspec(dllimport)
-	#else
-		#define ECLAIR_API
-	#endif
-#elif defined(ECLAIR_BUILD_SHARED)
-	#define ECLAIR_API __attribute__((visibility("default")))
+	#define ECLAIR_API __declspec(dllexport)
 #else
-	#define ECLAIR_API
+	#define ECLAIR_API __attribute__((visibility("default")))
 #endif
 
 typedef enum {
@@ -105,8 +97,10 @@ ECLAIR_API eclair_error eclair_stop(void);
  */
 ECLAIR_API void eclair_set_route(eclair_route route);
 
-/* set speech rate, 0.0 slowest, 1.0 fastest, default 0.5;
- * only applies to synthesizers (screen readers have their own rate)
+/* set speech rate from 0.5 (roughly half speed) to 4.0 (roughly four times speed);
+ * actual speeds vary by platform and voice; the default is 1.0;
+ * only applies to synthesizers (screen readers have their own rate);
+ * some platforms (Android) start with a platform defined rate instead of the 1.0 default
  */
 ECLAIR_API void eclair_set_rate(float rate);
 
