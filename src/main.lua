@@ -11,7 +11,7 @@ require('cardDetails')
 require('ui')
 require('drawCard')
 require('drawFatRect')
-require('drawSlider')
+require('drawNumSlider')
 require('drawCheckbox')
 require('drawPlate')
 require('drawChef')
@@ -180,6 +180,15 @@ function navigationWord()
 	return 'Press'
 end
 
+function selectWord()
+	if touchDetected and singleTapEnabled then
+		return 'Tap'
+	else
+		return 'Double Tap anywhere'
+	end
+	return 'Select'
+end
+
 function holdMessage()
 	if touchDetected then
 		-- if single tap is enabled, we don't need to say single tap here
@@ -249,6 +258,7 @@ function resetSettings()
 	ttsEnabled = defaultTTSEnabled
 	enableTTS()
 	interactionHold.autoAdvance = defaultAutoAdvance
+	singleTapEnabled = defaultSingleTapEnabled
 	updateMusicVolume()
 end
 
@@ -943,27 +953,27 @@ function love.draw()
 		local masterX = ui.settingsMasterSlider.x + ui.settingsModal.x + 10
 		local masterY = ui.settingsMasterSlider.y + ui.settingsModal.y
 		love.graphics.printf('Master Volume', masterX, masterY, ui.settingsMasterSlider.width, 'left')
-		drawSlider(masterX + 340, masterY + (ui.settingsMasterSlider.height / 2) - 5, ui.settingsMasterSlider.width - 360, masterVolume, 0, 1)
+		drawNumSlider(masterX + 340, masterY + (ui.settingsMasterSlider.height / 2) - 5, ui.settingsMasterSlider.width - 360, masterVolume * 100, 0, 1)
 
 		local musicX = ui.settingsMusicSlider.x + ui.settingsModal.x + 10
 		local musicY = ui.settingsMusicSlider.y + ui.settingsModal.y
 		love.graphics.printf('Music Volume', musicX, musicY, ui.settingsMusicSlider.width, 'left')
-		drawSlider(musicX + 340, musicY + (ui.settingsMusicSlider.height / 2) - 5, ui.settingsMusicSlider.width - 360, musicVolume, 0, 1)
+		drawNumSlider(musicX + 340, musicY + (ui.settingsMusicSlider.height / 2) - 5, ui.settingsMusicSlider.width - 360, musicVolume * 100, 0, 1)
 
 		local sfxX = ui.settingsSFXSlider.x + ui.settingsModal.x + 10
 		local sfxY = ui.settingsSFXSlider.y + ui.settingsModal.y
 		love.graphics.printf('Sound Volume', sfxX, sfxY, ui.settingsSFXSlider.width, 'left')
-		drawSlider(sfxX + 340, sfxY + (ui.settingsSFXSlider.height / 2) - 5, ui.settingsSFXSlider.width - 360, sfxVolume, 0, 1)
+		drawNumSlider(sfxX + 340, sfxY + (ui.settingsSFXSlider.height / 2) - 5, ui.settingsSFXSlider.width - 360, sfxVolume * 100, 0, 1)
 
 		local animationX = ui.settingsAnimationSlider.x + ui.settingsModal.x + 10
 		local animationY = ui.settingsAnimationSlider.y + ui.settingsModal.y
 		love.graphics.printf('Animation Speed', animationX, animationY, ui.settingsAnimationSlider.width, 'left')
-		drawSlider(animationX + 400, animationY + (ui.settingsAnimationSlider.height / 2) - 5, ui.settingsAnimationSlider.width - 420, userAnimationScale, 0, 2.5)
+		drawNumSlider(animationX + 400, animationY + (ui.settingsAnimationSlider.height / 2) - 5, ui.settingsAnimationSlider.width - 420, userAnimationScale, 0, 2.5)
 
 		local cursorHueX = ui.settingsCursorSlider.x + ui.settingsModal.x + 10
 		local cursorHueY = ui.settingsCursorSlider.y + ui.settingsModal.y
 		love.graphics.printf('Cursor Hue', cursorHueX, cursorHueY, ui.settingsCursorSlider.width, 'left')
-		drawSlider(cursorHueX + 400, cursorHueY + (ui.settingsCursorSlider.height / 2) - 5, ui.settingsCursorSlider.width - 420, cursorHue, 0, 1)
+		drawNumSlider(cursorHueX + 400, cursorHueY + (ui.settingsCursorSlider.height / 2) - 5, ui.settingsCursorSlider.width - 420, hueToColor(cursorHue), 0, 1)
 
 		local ttsCheckboxX = ui.settingsTTSCheckbox.x + ui.settingsModal.x + 10
 		local ttsCheckboxY = ui.settingsTTSCheckbox.y + ui.settingsModal.y
@@ -1344,7 +1354,7 @@ function getSelectionInstruction()
 		local firstNavInstructions = ''
 		if ui[selection].hand and hasSeenCardInstructions == false then
 			hasSeenCardInstructions = true
-			firstNavInstructions = 'Use left and right to move between cards, select a card to plate it. '
+			firstNavInstructions = navigationWord()..' left and right to move between cards, '..selectWord()..' a card to plate it. '
 		end
 		local cardSelectionText = modalInstructions..location..label..', '..rarityLabel..pointsText..effect..' '..firstNavInstructions
 
@@ -1432,13 +1442,17 @@ function getSelectionInstruction()
 	end
 
 	if selection == 'modalSettingsRestartGameAction' then
-		return 'Restart Game Option, select to restart the game and return to the main screen.'
+		return 'Restart Game Option, '..selectWord()..' to restart the game and return to the main screen.'
 	end
 
 	if selection == 'modalSettingsControlReview' then
 		local controlsText = 'Controls: '
 		if touchDetected then
-			controlsText = controlsText..'Change the current selection by swiping up, down, left, or right. Double tap to select the current option. Press and hold on the screen anywhere to explore by touch. Enable single tap below to single tap an option directly. '
+			tapInstructions = 'Double tap to select the current option. Enable single tap below to single tap an option directly. '
+			if singleTapEnabled then
+				tapInstructions = 'Tap directly on an option to select it.'
+			end
+			controlsText = controlsText..'Change the current selection by swiping up, down, left, or right. Press and hold on the screen anywhere to explore by touch. '..tapInstructions
 		elseif gamepadDetected then
 			controlsText = controlsText..'Change the current selection by using the joystick or d-pad. Press any face button to select the current option. Press any bumper to repeat any text. Press back to open settings.'
 		else
@@ -1468,27 +1482,27 @@ function getSelectionInstruction()
 	end
 
 	if selection == 'settingsTTSCheckbox' then
-		return 'Text to Speech checkbox, select to toggle text to speech engine - ignored if screen reader is detected. Currently '..(ttsEnabled and 'enabled' or 'disabled')
+		return 'Text to Speech checkbox, '..selectWord()..' to toggle text to speech engine - ignored if screen reader is detected. Currently '..(ttsEnabled and 'enabled' or 'disabled')
 	end
 
 	if selection == 'settingsAutoAdvanceCheckbox' then
-		return 'Auto Advance checkbox, select to toggle whether screens should advance automatically, or after an interaction. Currently '..(interactionHold.autoAdvance and 'enabled' or 'disabled')
+		return 'Auto Advance checkbox, '..selectWord()..' to toggle whether screens should advance automatically, or after an interaction. Currently '..(interactionHold.autoAdvance and 'enabled' or 'disabled')
 	end
 
 	if selection == 'settingsSingleTapCheckbox' then
-		return 'Single Tap checkbox, select to toggle single tap support on touch devices. Currently '..(singleTapEnabled and 'enabled' or 'disabled')
+		return 'Single Tap checkbox, '..selectWord()..' to toggle single tap support on touch devices. Currently '..(singleTapEnabled and 'enabled' or 'disabled')
 	end
 
 	if selection == 'modalSettingsSaveAction' then
-		return 'Save Settings and continue game'
+		return 'Save Settings Button. '..selectWord()..' to save your settings and continue the game'
 	end
 
 	if selection == 'modalSettingsResetAction' then
-		return 'Reset settings to default'
+		return 'Reset Settings Button. '..selectWord()..' to reset the settings to default'
 	end
 
 	if selection == 'settingsControl' then
-		return 'Settings, select to open configuration options'
+		return 'Settings, '..selectWord()..' to open configuration options'
 	end
 
 	return ''

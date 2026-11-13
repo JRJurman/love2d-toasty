@@ -391,7 +391,7 @@ ui = {
 
 		x = 70,
 		y = 310,
-		width = 880,
+		width = 720,
 		height = 60,
 	},
 	settingsMusicSlider = {
@@ -410,7 +410,7 @@ ui = {
 
 		x = 70,
 		y = 390,
-		width = 880,
+		width = 720,
 		height = 60,
 	},
 	settingsSFXSlider = {
@@ -429,7 +429,7 @@ ui = {
 
 		x = 70,
 		y = 470,
-		width = 880,
+		width = 720,
 		height = 60,
 	},
 	settingsAnimationSlider = {
@@ -448,7 +448,7 @@ ui = {
 
 		x = 70,
 		y = 550,
-		width = 880,
+		width = 720,
 		height = 60,
 	},
 	settingsCursorSlider = {
@@ -467,7 +467,7 @@ ui = {
 
 		x = 70,
 		y = 630,
-		width = 880,
+		width = 720,
 		height = 60,
 	},
 	settingsTTSCheckbox = {
