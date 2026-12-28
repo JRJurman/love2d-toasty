@@ -13,6 +13,16 @@ actionDetails = {
 		label = "Settings",
 		actionDescription = "Double Tap or Press Enter to change settings and review controls. Also available by pressing escape or selecting the bottom right option during the game.",
 	},
+	doubleTap = {
+		modalTitle = "Touch Options",
+		label = "Double Tap",
+		initialModalDescription = "Touch Options,",
+		actionDescription = "First option, Double Tap anywhere on the screen to select the focused option, use swipe gestures or drag and hold to change what is selected. Swipe right for Single Tap.",
+	},
+	singleTap = {
+		label = "Single Tap",
+		actionDescription = "Single Tap on the option you want to select. Double Tap anywhere now to change to this setting.",
+	},
 	restart = {
 		modalTitle = "Game Over!",
 		modalSubtitle = "better luck next time",

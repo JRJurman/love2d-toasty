@@ -18,6 +18,7 @@ require('drawChef')
 require('drawReceipt')
 require('drawChalkBoard')
 require('drawChalkToast')
+require('drawChalkTouchInstructions')
 require('drawCuttingBoard')
 require('deckFunctions')
 require('remapFunctions')
@@ -147,7 +148,7 @@ defaultUserAnimationScale = 1
 userAnimationScale = defaultUserAnimationScale
 defaultTTSEnabled = true
 ttsEnabled = defaultTTSEnabled
-defaultSingleTapEnabled = true
+defaultSingleTapEnabled = false
 singleTapEnabled = defaultSingleTapEnabled
 
 local defaultDrawSize = 3
@@ -239,7 +240,7 @@ function loadSettingsJSON()
 		else
 			interactionHold.autoAdvance = savedSettings.autoAdvance
 		end
-		if singleTapEnabled == nil then
+		if savedSettings.singleTapEnabled == nil then
 			singleTapEnabled = defaultSingleTapEnabled
 		else
 			singleTapEnabled = savedSettings.singleTapEnabled
@@ -665,6 +666,11 @@ function checkToLoopMusic()
 
 end
 
+function isMobile()
+	local osName = love.system.getOS()
+	return osName == 'Android' or osName == 'iOS'
+end
+
 function startNewGame()
 	-- shuffle the deck to make the start pile
 	drawPile = safeShuffle(startingDeck, 3)
@@ -678,6 +684,11 @@ function startNewGame()
 	hasStarted = false
 	modalActions = {'start', 'settings'}
 	modalCards = {}
+	-- on mobile, if there are no saved settings, ask for touch options first
+	-- (once the player has selected one, we'll show the start modal, see handleInput)
+	if isMobile() and not love.filesystem.getInfo(settingsFileName) then
+		modalActions = {'doubleTap', 'singleTap'}
+	end
 	startModal()
 
 	if intro then
@@ -847,6 +858,11 @@ function love.draw()
 		-- if this is the start modal, show the toast graphic
 		if modalActions[1] == 'start' then
 			drawChalkToast(ui.modal.x + 190, ui.modal.y + 80)
+		end
+
+		-- if this is the touch options modal, show the touch instructions graphic
+		if modalActions[1] == 'doubleTap' then
+			drawChalkTouchInstructions(ui.modal.x + 125, ui.modal.y + 80)
 		end
 
 		-- draw any cards on the modal
@@ -1204,9 +1220,9 @@ function updateSelection(target, skipNavAnimation)
 		navSpeed = 0
 	end
 
-	-- if we are on the start / restart modal, limit what you can navigate to
+	-- if we are on the start / restart / touch options modal, limit what you can navigate to
 	-- (this is common trip up for mouse controls)
-	if (modalActions[1] == 'start' or modalActions[1] == 'restart') and modalActive then
+	if (modalActions[1] == 'start' or modalActions[1] == 'restart' or modalActions[1] == 'doubleTap') and modalActive then
 		-- if they try to navigate to a card, don't
 		if ui[target].modal and ui[target].card then
 			selectionText = getSelectionInstruction()
@@ -1363,7 +1379,7 @@ function getSelectionInstruction()
 
 	if selection == 'modalAction1' then
 		local selectedAction = actionDetails[modalActions[1]]
-		if modalActions[1] == 'start' then
+		if modalActions[1] == 'start' or modalActions[1] == 'doubleTap' then
 			return selectedAction.initialModalDescription..' '..selectedAction.actionDescription
 		end
 		if modalActions[1] == 'restart' or modalActions[1] == 'endless' then
@@ -1907,6 +1923,23 @@ function handleInput(key)
 			modalActive = false
 
 			updateSelectionAfterPlayOrDraw()
+		end)
+	end
+
+	-- if we are choosing a touch option, save it, and then show the start modal
+	local isSelectingTouchOption = isSelectingModalAction and (modalAction == 'doubleTap' or modalAction == 'singleTap')
+	if key == 'select' and isSelectingTouchOption then
+		async(routines, function()
+			singleTapEnabled = modalAction == 'singleTap'
+			saveSettingsJSON()
+
+			-- wait, so that the confirmation can be read before the modal closes
+			animationText = actionDetails[modalAction].label..' option selected'
+			wait(1.8 * animationScale * (1/userAnimationScale))
+
+			minimizeModal()
+			modalActions = {'start', 'settings'}
+			startModal()
 		end)
 	end
 
