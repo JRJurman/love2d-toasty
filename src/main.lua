@@ -147,7 +147,7 @@ defaultUserAnimationScale = 1
 userAnimationScale = defaultUserAnimationScale
 defaultTTSEnabled = true
 ttsEnabled = defaultTTSEnabled
-defaultSingleTapEnabled = false
+defaultSingleTapEnabled = true
 singleTapEnabled = defaultSingleTapEnabled
 
 local defaultDrawSize = 3
@@ -1524,6 +1524,12 @@ function love.keyreleased(rawKey)
 
 	-- mark that a keyboard was detected
 	keyboardDetected = true
+
+	-- on Android, TalkBack's one-finger gestures arrive as key presses (see SwipeTrap.java),
+	-- so keep giving touch instructions
+	if love.system.getOS() == 'Android' then
+		touchDetected = true
+	end
 
 	key = keyboardRemap(rawKey)
 	handleInput(key)

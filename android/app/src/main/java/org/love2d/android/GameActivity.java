@@ -30,7 +30,6 @@ import android.graphics.Rect;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Bundle;
-import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
@@ -39,7 +38,6 @@ import android.util.Log;
 import android.view.DisplayCutout;
 import android.view.View;
 import android.view.WindowManager;
-import android.view.accessibility.AccessibilityNodeInfo;
 
 import androidx.annotation.Keep;
 import androidx.core.app.ActivityCompat;
@@ -115,29 +113,18 @@ public class GameActivity extends SDLActivity {
             return;
         }
 
-        // The game handles its own accessibility (announcements, hover,
-        // activation) via eclair. When TalkBack is on, the system rewrites
-        // touches into hover events; translate those back to touch events so
-        // the game still sees them (explore-by-drag). TalkBack's double-tap
-        // performs ACTION_CLICK on the accessibility-focused node, so the
-        // surface must be a clickable node: performClick is translated into
-        // an Enter key press, which the game treats as 'select'.
+        // The game handles its own announcements via eclair, so hide its views
+        // from TalkBack, and let SwipeTrap turn TalkBack's one-finger swipes
+        // and double-tap into key presses. When TalkBack is on, the system also
+        // rewrites touches into hover events; translate those back to touch
+        // events so the game still sees them (explore-by-drag).
         if (mSurface != null) {
-            mSurface.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
-            mSurface.setContentDescription(getApplicationInfo().loadLabel(getPackageManager()));
-            mSurface.setOnClickListener(v -> {
-                Log.d(TAG, "surface performClick -> Enter");
-                onNativeKeyDown(KeyEvent.KEYCODE_ENTER);
-                onNativeKeyUp(KeyEvent.KEYCODE_ENTER);
-            });
+            mLayout.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            SwipeTrap.attach(this);
             mSurface.setOnHoverListener((v, event) -> {
                 int action;
                 switch (event.getActionMasked()) {
-                    case MotionEvent.ACTION_HOVER_ENTER:
-                        // if we are hovering, force focus onto the game frame
-                        v.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
-                        action = MotionEvent.ACTION_DOWN;
-                        break;
+                    case MotionEvent.ACTION_HOVER_ENTER: action = MotionEvent.ACTION_DOWN; break;
                     case MotionEvent.ACTION_HOVER_MOVE:  action = MotionEvent.ACTION_MOVE; break;
                     case MotionEvent.ACTION_HOVER_EXIT:  action = MotionEvent.ACTION_UP;   break;
                     default: return false;
