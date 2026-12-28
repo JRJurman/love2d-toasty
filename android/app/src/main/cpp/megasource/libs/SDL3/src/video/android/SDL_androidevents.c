@@ -209,7 +209,9 @@ static void Android_HandleLifecycleEvent(SDL_AndroidLifecycleEvent event)
 
 static Sint64 GetLifecycleEventTimeout(bool paused, Sint64 timeoutNS)
 {
-    if (Android_Paused) {
+    // Toasty: backport of upstream SDL ae494fd3c1 (this checked Android_Paused), so that the app
+    // can process the pause events, and LOVE can pause audio, before we block
+    if (paused) {
         if (Android_BlockOnPause) {
             timeoutNS = -1;
         } else if (timeoutNS == 0) {
