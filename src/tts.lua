@@ -115,6 +115,15 @@ function speak(text)
 	print("tts: " .. text)
 end
 
+-- check if we are connected to a screen reader (VoiceOver, TalkBack, etc...)
+function isScreenReaderActive()
+	if eclair_lib and eclair_initialized then
+		return eclair_lib.eclair_current_output() == eclair_lib.ECLAIR_OUTPUT_SCREEN_READER
+	end
+
+	return false
+end
+
 function disableTTS()
 	-- keep the screen reader, but never fall back to the synthesizer
 	if eclair_lib and eclair_initialized then

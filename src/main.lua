@@ -151,6 +151,10 @@ ttsEnabled = defaultTTSEnabled
 defaultSingleTapEnabled = false
 singleTapEnabled = defaultSingleTapEnabled
 
+-- the touch options modal is skipped for now, set this to true to show it on mobile
+-- when there are no saved settings (instead of only using getDefaultSingleTapEnabled)
+local showTouchOptionsModal = false
+
 local defaultDrawSize = 3
 local drawSize = defaultDrawSize
 
@@ -219,6 +223,14 @@ function saveSettingsJSON()
 	})
 end
 
+-- on mobile, default to double tap if there is a screen reader running, otherwise single tap
+function getDefaultSingleTapEnabled()
+	if isMobile() then
+		return not isScreenReaderActive()
+	end
+	return defaultSingleTapEnabled
+end
+
 function loadSettingsJSON()
 	local savedSettings = loadGameData(settingsFileName)
 	if savedSettings then
@@ -227,25 +239,17 @@ function loadSettingsJSON()
 		musicVolume = savedSettings.musicVolume
 		sfxVolume = savedSettings.sfxVolume
 		userAnimationScale = savedSettings.userAnimationScale
-		if savedSettings.ttsEnabled == nil then
-			ttsEnabled = defaultTTSEnabled
-		else
-			ttsEnabled = savedSettings.ttsEnabled
-			if ttsEnabled == false then
-				disableTTS()
-			end
-		end
-		if savedSettings.autoAdvance == nil then
-			interactionHold.autoAdvance = defaultAutoAdvance
-		else
-			interactionHold.autoAdvance = savedSettings.autoAdvance
-		end
-		if savedSettings.singleTapEnabled == nil then
-			singleTapEnabled = defaultSingleTapEnabled
-		else
-			singleTapEnabled = savedSettings.singleTapEnabled
-		end
+		ttsEnabled = savedSettings.ttsEnabled
+		interactionHold.autoAdvance = savedSettings.autoAdvance
+		singleTapEnabled = savedSettings.singleTapEnabled
+
 		updateMusicVolume()
+		if ttsEnabled == false then
+			disableTTS()
+		end
+
+	else
+		singleTapEnabled = getDefaultSingleTapEnabled()
 	end
 end
 
@@ -259,7 +263,7 @@ function resetSettings()
 	ttsEnabled = defaultTTSEnabled
 	enableTTS()
 	interactionHold.autoAdvance = defaultAutoAdvance
-	singleTapEnabled = defaultSingleTapEnabled
+	singleTapEnabled = getDefaultSingleTapEnabled()
 	updateMusicVolume()
 end
 
@@ -686,7 +690,7 @@ function startNewGame()
 	modalCards = {}
 	-- on mobile, if there are no saved settings, ask for touch options first
 	-- (once the player has selected one, we'll show the start modal, see handleInput)
-	if isMobile() and not love.filesystem.getInfo(settingsFileName) then
+	if showTouchOptionsModal and isMobile() and not love.filesystem.getInfo(settingsFileName) then
 		modalActions = {'doubleTap', 'singleTap'}
 	end
 	startModal()
